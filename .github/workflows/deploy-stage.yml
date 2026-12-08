@@ -187,15 +187,18 @@ jobs:
         run: |
           ssh "${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}" bash << 'ENDSSH'
           set -euo pipefail
-          cd "${{ vars.DEPLOY_WEB_ROOT }}"
-          sudo chown www-data:www-data \
-            "${{ vars.DEPLOY_WEB_ROOT }}/releases/release.tar.gz" \
-            "${{ vars.DEPLOY_WEB_ROOT }}/releases/create-release.sh"
-          sudo chmod 660 "${{ vars.DEPLOY_WEB_ROOT }}/releases/release.tar.gz"
-          sudo chmod 770 "${{ vars.DEPLOY_WEB_ROOT }}/releases/create-release.sh"
-          exec sudo -u www-data "${{ vars.DEPLOY_WEB_ROOT }}/releases/create-release.sh" \
-            "${{ vars.DEPLOY_WEB_ROOT }}/releases/release.tar.gz" \
-            releases
+          R="${{ vars.DEPLOY_WEB_ROOT }}/releases"
+          # create-release.sh is overwritten in place by scp, so it keeps its
+          # www-data owner and mode. It must be created once by an admin.
+          [ -x "$R/create-release.sh" ] || {
+            echo "::error::$R/create-release.sh is missing or not executable (create it once as www-data, mode 770)"
+            exit 1
+          }
+          # The tarball is owned by the deploy user; give www-data read access
+          # without root. create-release.sh copies it to a www-data-owned file.
+          chgrp www-data "$R/release.tar.gz"
+          chmod 660 "$R/release.tar.gz"
+          exec sudo -u www-data "$R/create-release.sh" "$R/release.tar.gz" releases
           ENDSSH
         env:
           TUNNEL_SERVICE_TOKEN_ID: ${{ vars.CF_CLIENT_ACCESS_ID }}
