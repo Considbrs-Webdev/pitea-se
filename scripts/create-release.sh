@@ -204,11 +204,14 @@ fi
 # Restart LiteSpeed (also clears PHP opcache held by the LSPHP workers)
 sudo /bin/systemctl restart lsws
 
-# Rename the original tarball to match the release folder name
+# Archive the original tarball under the release folder name. Copy + remove
+# instead of mv: the uploaded file is owned by the deploy user, and a copy made
+# by this script (running as www-data) is owned by www-data.
 NEW_TAR_NAME="release-${DATE}-${SHORT_HASH}.tar.gz"
 NEW_TAR_PATH="$RELEASES_DIR/$NEW_TAR_NAME"
-echo "Renaming tarball: $TAR_PATH -> $NEW_TAR_PATH"
-mv "$TAR_PATH" "$NEW_TAR_PATH"
+echo "Archiving tarball: $TAR_PATH -> $NEW_TAR_PATH"
+cp "$TAR_PATH" "$NEW_TAR_PATH"
+rm -f "$TAR_PATH"
 
 # Cleanup: keep only the latest 5 release directories and tarballs
 echo "Cleaning up old releases, keeping latest 5..."
