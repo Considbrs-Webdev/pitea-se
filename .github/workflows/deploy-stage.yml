@@ -187,6 +187,7 @@ jobs:
         run: |
           ssh "${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}" bash << 'ENDSSH'
           set -euo pipefail
+          cd "${{ vars.DEPLOY_WEB_ROOT }}"
           R="${{ vars.DEPLOY_WEB_ROOT }}/releases"
           # create-release.sh is overwritten in place by scp, so it keeps its
           # www-data owner and mode. It must be created once by an admin.

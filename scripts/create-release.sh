@@ -22,6 +22,11 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 RELEASES_DIR="$ROOT_DIR/$RELEASES_DIR_NAME"
 PRIVATE_PLUGINS_DIR="$ROOT_DIR/plugins"
 
+# Don't inherit the caller's working directory (e.g. the deploy user's private
+# home): find/chmod below fail with "Permission denied" when it is unreadable.
+TAR_PATH="$(cd "$(dirname "$TAR_PATH")" && pwd)/$(basename "$TAR_PATH")"
+cd "$ROOT_DIR"
+
 if [ ! -f "$TAR_PATH" ]; then
     echo "Error: tar file not found: $TAR_PATH" >&2
     exit 1
